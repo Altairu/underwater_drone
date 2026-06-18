@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>水中ドローン テレメトリダッシュボード</title>
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --panel-bg: rgba(17, 24, 39, 0.75);
+            --border-color: #38bdf8;
+            --text-color: #f8fafc;
+            --accent-cyan: #38bdf8;
+            --accent-green: #4ade80;
+            --accent-red: #f87171;
+            --accent-orange: #fb923c;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Outfit', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            box-sizing: border-box;
+            overflow: hidden;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 15px;
+            border-bottom: 1px solid rgba(56, 189, 248, 0.2);
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            color: var(--accent-cyan);
+            text-shadow: 0 0 15px rgba(56, 189, 248, 0.4);
+        }
+
+        .status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 13px;
+            background: rgba(30, 41, 59, 0.5);
+            padding: 6px 14px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--accent-red);
+            box-shadow: 0 0 10px var(--accent-red);
+            transition: all 0.3s ease;
+        }
+
+        .status-dot.connected {
+            background-color: var(--accent-green);
+            box-shadow: 0 0 10px var(--accent-green);
+        }
+
+        .main-container {
+            display: flex;
+            flex: 1;
+            gap: 20px;
+            margin-top: 20px;
+            min-height: 0;
+        }
+
+        .panel {
+            background-color: var(--panel-bg);
+            border: 1px solid rgba(56, 189, 248, 0.15);
+            border-radius: 16px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            backdrop-filter: blur(12px);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        .left-panel {
+            flex: 1;
+            max-width: 420px;
+            gap: 24px;
+            overflow-y: auto;
+        }
+
+        .right-panel {
+            flex: 2;
+            position: relative;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            padding: 0;
+        }
+
+        .section-title {
+            font-size: 14px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--accent-cyan);
+            margin-top: 0;
+            margin-bottom: 20px;
+            border-left: 3px solid var(--accent-cyan);
+            padding-left: 10px;
+        }
+
+        .grid-data {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .data-card {
+            background: rgba(15, 23, 42, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .data-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--accent-cyan), transparent);
+        }
+
+        .data-label {
+            font-size: 11px;
+            color: rgba(248, 250, 252, 0.4);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .data-value {
+            font-size: 24px;
+            font-weight: 700;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        .imu-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        .imu-table th {
+            text-align: left;
+            font-size: 10px;
+            color: rgba(248, 250, 252, 0.3);
+            padding-bottom: 8px;
+            text-transform: uppercase;
+        }
+
+        .imu-table td {
+            padding: 8px 0;
+            font-size: 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+        }
+
+        .imu-axis {
+            font-weight: 700;
+            color: var(--accent-cyan);
+            width: 30px;
+        }
+
+        .imu-val {
+            text-align: right;
+            font-weight: 600;
+        }
+
+        #canvas-container {
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at center, #111827 0%, #030712 100%);
+        }
+
+        .overlay-instruction {
+            position: absolute;
+            bottom: 24px;
+            left: 24px;
+            font-size: 11px;
+            color: rgba(248, 250, 252, 0.3);
+            pointer-events: none;
+            background: rgba(0, 0, 0, 0.4);
+            padding: 6px 12px;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+        }
+    </style>
+    <!-- Three.js (3Dグラフィックス用) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+
+    <header>
+        <div>
+            <h1>UNDERWATER DRONE TELEMETRY</h1>
+            <span style="font-size: 11px; color: rgba(248,250,252,0.3); letter-spacing: 0.5px;">REALTIME SENSOR OBSERVATION SYSTEM</span>
+        </div>
+        <div class="status">
+            <div id="drone-status-dot" class="status-dot"></div>
+            <span id="drone-status-text">ドローン接続待機中...</span>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <!-- 左側パネル: テレメトリ数値表示 -->
+        <div class="panel left-panel">
+            <div>
+                <h2 class="section-title">姿勢角度 (Attitude)</h2>
+                <div class="grid-data">
+                    <div class="data-card">
+                        <div class="data-label">ロール (Roll)</div>
+                        <div id="val-roll" class="data-value" style="color: var(--accent-cyan);">+0.0°</div>
+                    </div>
+                    <div class="data-card">
+                        <div class="data-label">ピッチ (Pitch)</div>
+                        <div id="val-pitch" class="data-value" style="color: var(--accent-cyan);">+0.0°</div>
+                    </div>
+                    <div class="data-card" style="grid-column: span 2; background: rgba(56, 189, 248, 0.03); border: 1px solid rgba(56, 189, 248, 0.1);">
+                        <div class="data-label" style="color: var(--accent-green);">ヨー (Yaw / 方位)</div>
+                        <div id="val-yaw" class="data-value" style="color: var(--accent-green); font-size: 28px;">0.0°</div>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <h2 class="section-title">加速度 (Accelerometer)</h2>
+                <div style="background: rgba(15, 23, 42, 0.3); padding: 15px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.02);">
+                    <table class="imu-table">
+                        <thead>
+                            <tr>
+                                <th>軸</th>
+                                <th>方向</th>
+                                <th style="text-align: right;">測定値 (G)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="imu-axis">X</td>
+                                <td style="color: rgba(248,250,252,0.4); font-size: 12px;">前後 (Forward)</td>
+                                <td id="val-acc-x" class="imu-val">+0.00</td>
+                            </tr>
+                            <tr>
+                                <td class="imu-axis">Y</td>
+                                <td style="color: rgba(248,250,252,0.4); font-size: 12px;">左右 (Lateral)</td>
+                                <td id="val-acc-y" class="imu-val">+0.00</td>
+                            </tr>
+                            <tr>
+                                <td class="imu-axis">Z</td>
+                                <td style="color: rgba(248,250,252,0.4); font-size: 12px;">上下 (Vertical)</td>
+                                <td id="val-acc-z" class="imu-val">+0.00</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div>
+                <h2 class="section-title">角速度 (Gyroscope)</h2>
+                <div style="background: rgba(15, 23, 42, 0.3); padding: 15px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.02);">
+                    <table class="imu-table">
+                        <thead>
+                            <tr>
+                                <th>軸</th>
+                                <th>回転方向</th>
+                                <th style="text-align: right;">速度 (deg/s)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="imu-axis" style="color: var(--accent-orange);">X</td>
+                                <td style="color: rgba(248,250,252,0.4); font-size: 12px;">ロール (Roll)</td>
+                                <td id="val-gyro-x" class="imu-val">+0.0</td>
+                            </tr>
+                            <tr>
+                                <td class="imu-axis" style="color: var(--accent-orange);">Y</td>
+                                <td style="color: rgba(248,250,252,0.4); font-size: 12px;">ピッチ (Pitch)</td>
+                                <td id="val-gyro-y" class="imu-val">+0.0</td>
+                            </tr>
+                            <tr>
+                                <td class="imu-axis" style="color: var(--accent-orange);">Z</td>
+                                <td style="color: rgba(248,250,252,0.4); font-size: 12px;">ヨー (Yaw)</td>
+                                <td id="val-gyro-z" class="imu-val">+0.0</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右側パネル: 3Dビジュアライザ -->
+        <div class="panel right-panel">
+            <h2 class="section-title" style="position: absolute; top: 24px; left: 24px; margin: 0; z-index: 10;">3D 姿勢インジケーター</h2>
+            <div id="canvas-container"></div>
+            <div class="overlay-instruction">水中ドローンの実際の傾きを3Dモデルでリアルタイムに再現しています</div>
+        </div>
+    </div>
+
+    <script>
+        // -------------------------------------------------------------
+        // Three.js 3D シミュレータのセットアップ
+        // -------------------------------------------------------------
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        
+        // カメラ設定
+        const camera = new THREE.PerspectiveCamera(40, container.clientWidth / container.clientHeight, 0.1, 100);
+        camera.position.set(3.5, 2.0, 5.0);
+        camera.lookAt(0, 0, 0);
+
+        // レンダラー設定
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        container.appendChild(renderer.domElement);
+
+        // 照明
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.3);
+        scene.add(ambientLight);
+
+        const primaryLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        primaryLight.position.set(5, 8, 5);
+        scene.add(primaryLight);
+
+        const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.6);
+        rimLight.position.set(-5, -3, -5);
+        scene.add(rimLight);
+
+        // 3Dドローンモデルグループの構築
+        const droneModel = new THREE.Group();
+
+        // 機体フレーム (メインボディ)
+        const frameGeo = new THREE.BoxGeometry(1.6, 0.5, 1.0);
+        const frameMat = new THREE.MeshPhongMaterial({ 
+            color: 0x1e293b, 
+            specular: 0x38bdf8, 
+            shininess: 40,
+            flatShading: true 
+        });
+        const frameMesh = new THREE.Mesh(frameGeo, frameMat);
+        droneModel.add(frameMesh);
+
+        // 水中ドローン用のバンパー/ガード (左右にパイプを配置)
+        const tubeMat = new THREE.MeshPhongMaterial({ color: 0x475569 });
+        const leftTubeGeo = new THREE.CylinderGeometry(0.06, 0.06, 1.8, 16);
+        const leftTube = new THREE.Mesh(leftTubeGeo, tubeMat);
+        leftTube.rotation.z = Math.PI / 2;
+        leftTube.position.set(0, -0.3, 0.55);
+        droneModel.add(leftTube);
+
+        const rightTube = leftTube.clone();
+        rightTube.position.z = -0.55;
+        droneModel.add(rightTube);
+
+        // スラスター (モーター) のシリンダー配置 (4箇所)
+        const thrusterGeo = new THREE.CylinderGeometry(0.12, 0.12, 0.35, 16);
+        const thrusterMat = new THREE.MeshPhongMaterial({ 
+            color: 0x0ea5e9, 
+            emissive: 0x0284c7,
+            emissiveIntensity: 0.2
+        });
+
+        // 水平スラスター (後方左右)
+        const thruster1 = new THREE.Mesh(thrusterGeo, thrusterMat);
+        thruster1.rotation.x = Math.PI / 2;
+        thruster1.position.set(-0.7, 0.1, 0.4);
+        droneModel.add(thruster1);
+
+        const thruster2 = thruster1.clone();
+        thruster2.position.z = -0.4;
+        droneModel.add(thruster2);
+
+        // 垂直スラスター (中央左右)
+        const thruster3 = new THREE.Mesh(thrusterGeo, thrusterMat);
+        thruster3.position.set(0, 0, 0.35);
+        droneModel.add(thruster3);
+
+        const thruster4 = thruster3.clone();
+        thruster4.position.z = -0.35;
+        droneModel.add(thruster4);
+
+        scene.add(droneModel);
+
+        // ガイド用のグリッド (水平位置の基準線)
+        const grid = new THREE.GridHelper(12, 24, 0x0ea5e9, 0x1f2937);
+        grid.position.y = -1.2;
+        scene.add(grid);
+
+        // ウィンドウリサイズ対応
+        window.addEventListener('resize', () => {
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        });
+
+        // 描画ループ
+        function animate() {
+            requestAnimationFrame(animate);
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        // -------------------------------------------------------------
+        // WebSocket リアルタイム通信
+        // -------------------------------------------------------------
+        const wsUri = "ws://" + window.location.hostname + ":8765";
+        let websocket;
+
+        function connect() {
+            websocket = new WebSocket(wsUri);
+            
+            websocket.onopen = function() {
+                console.log("WebSocket Connection Established");
+                document.getElementById('drone-status-text').innerText = "接続完了 (受信中)";
+                document.getElementById('drone-status-dot').classList.add('connected');
+            };
+
+            websocket.onmessage = function(evt) {
+                const data = JSON.parse(evt.data);
+                updateDashboard(data);
+            };
+
+            websocket.onclose = function() {
+                console.log("WebSocket Connection Closed. Attempting reconnect...");
+                document.getElementById('drone-status-dot').classList.remove('connected');
+                document.getElementById('drone-status-text').innerText = "切断されました (再接続中...)";
+                setTimeout(connect, 2000);
+            };
+
+            websocket.onerror = function(err) {
+                websocket.close();
+            };
+        }
+
+        // 受信データによる表示更新
+        function updateDashboard(data) {
+            // ステータスランプ
+            const statusDot = document.getElementById('drone-status-dot');
+            const statusText = document.getElementById('drone-status-text');
+            if (data.connected) {
+                statusDot.classList.add('connected');
+                statusText.innerText = "データ受信中 (MAVLink接続中)";
+            } else {
+                statusDot.classList.remove('connected');
+                statusText.innerText = "MAVLink未接続 (データなし)";
+            }
+
+            // 姿勢テキスト更新
+            document.getElementById('val-roll').innerText = (data.roll >= 0 ? "+" : "") + data.roll.toFixed(1) + "°";
+            document.getElementById('val-pitch').innerText = (data.pitch >= 0 ? "+" : "") + data.pitch.toFixed(1) + "°";
+            document.getElementById('val-yaw').innerText = data.yaw.toFixed(1) + "°";
+
+            // 加速度テキスト更新
+            document.getElementById('val-acc-x').innerText = (data.accel_x >= 0 ? "+" : "") + data.accel_x.toFixed(2);
+            document.getElementById('val-acc-y').innerText = (data.accel_y >= 0 ? "+" : "") + data.accel_y.toFixed(2);
+            document.getElementById('val-acc-z').innerText = (data.accel_z >= 0 ? "+" : "") + data.accel_z.toFixed(2);
+
+            // 角速度テキスト更新
+            document.getElementById('val-gyro-x').innerText = (data.gyro_x >= 0 ? "+" : "") + data.gyro_x.toFixed(1);
+            document.getElementById('val-gyro-y').innerText = (data.gyro_y >= 0 ? "+" : "") + data.gyro_y.toFixed(1);
+            document.getElementById('val-gyro-z').innerText = (data.gyro_z >= 0 ? "+" : "") + data.gyro_z.toFixed(1);
+
+            // 3Dモデルにロール・ピッチ・ヨーを反映 (ラジアンに変換)
+            const rollRad = THREE.MathUtils.degToRad(data.roll);
+            const pitchRad = THREE.MathUtils.degToRad(data.pitch);
+            const yawRad = THREE.MathUtils.degToRad(data.yaw);
+
+            // ArduPilot (NED座標系) から Three.js (右手法座標系) への回転変換
+            // ロール (X軸回転), ピッチ (Z軸回転), ヨー (Y軸逆回転)
+            droneModel.rotation.set(rollRad, -yawRad, pitchRad, 'YXZ');
+        }
+
+        // 初期接続開始
+        connect();
+    </script>
+</body>
+</html>
