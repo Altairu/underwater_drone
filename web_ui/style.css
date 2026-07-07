@@ -1,0 +1,479 @@
+/* Google-inspired Clean White Design System */
+
+:root {
+  --primary-color: #1a73e8; /* Google Blue */
+  --primary-hover: #1557b0;
+  --secondary-color: #f1f3f4;
+  --secondary-hover: #e8eaed;
+  --danger-color: #d93025; /* Google Red */
+  --danger-hover: #b31412;
+  
+  --bg-color: #f8f9fa; /* Google Gray */
+  --card-bg: #ffffff;
+  --border-color: #dadce0;
+  --text-main: #3c4043;
+  --text-muted: #5f6368;
+  --text-light: #80868b;
+  
+  --shadow-sm: 0 1px 2px 0 rgba(60,64,67,0.3), 0 1px 3px 1px rgba(60,64,67,0.15);
+  --shadow-md: 0 1px 3px 0 rgba(60,64,67,0.3), 0 4px 8px 3px rgba(60,64,67,0.15);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Roboto', 'Helvetica', 'Arial', sans-serif;
+  background-color: var(--bg-color);
+  color: var(--text-main);
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ヘッダー */
+.app-header {
+  background-color: var(--card-bg);
+  border-bottom: 1px solid var(--border-color);
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  flex-shrink: 0;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.menu-icon {
+  color: var(--text-muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.app-header h1 {
+  font-family: 'Outfit', sans-serif;
+  font-size: 22px;
+  font-weight: 400;
+  color: var(--text-main);
+}
+
+/* バッジステータス */
+.badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 16px;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.3s ease;
+}
+
+.badge.connected {
+  background-color: #e6f4ea;
+  color: #137333;
+}
+
+.badge.disconnected {
+  background-color: #fce8e6;
+  color: var(--danger-color);
+}
+
+.badge.connecting {
+  background-color: #ffe0b2;
+  color: #e65100;
+}
+
+.badge-icon {
+  font-size: 18px;
+}
+
+/* メインコンテナ */
+.dashboard-container {
+  display: flex;
+  flex: 1;
+  padding: 24px;
+  gap: 24px;
+  overflow: hidden;
+  height: calc(100vh - 64px);
+}
+
+.dashboard-col {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  height: 100%;
+}
+
+.side-col {
+  width: 380px;
+  flex-shrink: 0;
+  overflow-y: auto;
+  padding-right: 4px; /* スクロールバー用のバッファ */
+}
+
+.main-col {
+  flex: 1;
+  min-width: 0;
+}
+
+/* カードスタイル */
+.card {
+  background-color: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  transition: box-shadow 0.2s ease-in-out;
+}
+
+.card:hover {
+  box-shadow: 0 1px 3px 0 rgba(60,64,67,0.2), 0 2px 6px 2px rgba(60,64,67,0.1);
+}
+
+.card-header {
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.flex-header {
+  justify-content: space-between;
+}
+
+.header-title-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.card-icon {
+  color: var(--text-muted);
+}
+
+.card h2 {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--text-main);
+}
+
+.card-content {
+  padding: 20px 24px;
+}
+
+.full-height {
+  height: 100%;
+}
+
+/* 入力とボタン */
+.input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.input-group label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.input-group input {
+  padding: 10px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  font-size: 14px;
+  color: var(--text-main);
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.input-group input:focus {
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 1px var(--primary-color);
+}
+
+.button-group {
+  display: flex;
+  gap: 12px;
+}
+
+.button-group-single {
+  margin-top: 12px;
+  display: flex;
+}
+
+.btn {
+  padding: 10px 24px;
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: 4px;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.2s, box-shadow 0.2s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  user-select: none;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn.primary {
+  background-color: var(--primary-color);
+  color: white;
+}
+
+.btn.primary:hover:not(:disabled) {
+  background-color: var(--primary-hover);
+}
+
+.btn.secondary {
+  background-color: var(--secondary-color);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+}
+
+.btn.secondary:hover:not(:disabled) {
+  background-color: var(--secondary-hover);
+}
+
+.btn.danger {
+  background-color: var(--danger-color);
+  color: white;
+}
+
+.btn.danger:hover:not(:disabled) {
+  background-color: var(--danger-hover);
+}
+
+.btn.text-btn {
+  background-color: transparent;
+  color: var(--primary-color);
+  padding: 8px 12px;
+}
+
+.btn.text-btn:hover:not(:disabled) {
+  background-color: #f4f8fe;
+}
+
+.btn-icon {
+  font-size: 18px;
+}
+
+.font-18 {
+  font-size: 18px !important;
+}
+
+/* ステータス表示 */
+.status-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.status-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.status-label {
+  font-size: 12px;
+  color: var(--text-light);
+}
+
+.status-value {
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.text-primary {
+  color: var(--primary-color);
+}
+
+.text-muted {
+  color: var(--text-muted);
+}
+
+/* IMUセンサーエリア */
+.divider {
+  border: 0;
+  height: 1px;
+  background-color: var(--border-color);
+  margin: 16px 0;
+}
+
+.sensor-section h3 {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+}
+
+.sensor-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.sensor-axis {
+  background-color: #f1f3f4;
+  border-radius: 4px;
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-left: 3px solid var(--border-color);
+}
+
+.axis-x { border-left-color: #ea4335; } /* Google Red */
+.axis-y { border-left-color: #34a853; } /* Google Green */
+.axis-z { border-left-color: #4285f4; } /* Google Blue */
+
+.axis-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-light);
+  margin-bottom: 2px;
+}
+
+.sensor-value {
+  font-size: 15px;
+  font-weight: 500;
+  font-family: monospace;
+}
+
+/* スライダーレイアウト */
+.slider-content {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.sliders-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px 24px;
+  height: 100%;
+  overflow-y: auto;
+  align-content: start;
+}
+
+@media (max-width: 1200px) {
+  .sliders-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 950px) {
+  .sliders-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.motor-slider-card {
+  background-color: #ffffff;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.slider-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.channel-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-main);
+}
+
+.channel-value {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--primary-color);
+  font-family: monospace;
+}
+
+.slider-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.slider-wrapper input[type="range"] {
+  flex: 1;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border-color);
+  outline: none;
+}
+
+.slider-wrapper input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--primary-color);
+  cursor: pointer;
+  transition: transform 0.1s, background-color 0.1s;
+}
+
+.slider-wrapper input[type="range"]::-webkit-slider-thumb:hover {
+  transform: scale(1.2);
+  background: var(--primary-hover);
+}
+
+.slider-wrapper input[type="range"]:disabled::-webkit-slider-thumb {
+  background: var(--text-light);
+  cursor: not-allowed;
+}
+
+.btn-center, .btn-cal {
+  padding: 4px;
+  background: none;
+  border: none;
+  color: var(--text-light);
+  cursor: pointer;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.btn-center:hover:not(:disabled), .btn-cal:hover:not(:disabled) {
+  background-color: var(--secondary-color);
+  color: var(--text-main);
+}
+
+.btn-cal:hover:not(:disabled) {
+  color: var(--primary-color);
+}
+

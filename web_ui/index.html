@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Navigator Control Panel</title>
+  
+  <!-- Google Fonts & Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;700&family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+  
+  <!-- Roslibjs CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/roslib@1/build/roslib.min.js"></script>
+  
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Google風ヘッダー -->
+  <header class="app-header">
+    <div class="header-left">
+      <span class="material-icons menu-icon">menu</span>
+      <h1>Navigator Control Panel</h1>
+    </div>
+    <div class="header-right">
+      <div id="connection-badge" class="badge disconnected">
+        <span class="material-icons badge-icon">wifi_off</span>
+        <span class="badge-text">切断</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="dashboard-container">
+    
+    <!-- 左側：設定・ステータス・IMU -->
+    <div class="dashboard-col side-col">
+      
+      <!-- 接続設定カード -->
+      <section class="card">
+        <div class="card-header">
+          <span class="material-icons card-icon">settings_ethernet</span>
+          <h2>接続設定</h2>
+        </div>
+        <div class="card-content">
+          <div class="input-group">
+            <label for="rosbridge-address">WebSocket アドレス</label>
+            <input type="text" id="rosbridge-address" value="ws://10.144.192.208:9090" placeholder="ws://[IP]:9090">
+          </div>
+          <div class="button-group">
+            <button id="btn-connect" class="btn primary">接続</button>
+            <button id="btn-disconnect" class="btn secondary" disabled>切断</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ステータス・レイテンシカード -->
+      <section class="card">
+        <div class="card-header">
+          <span class="material-icons card-icon">speed</span>
+          <h2>通信ステータス</h2>
+        </div>
+        <div class="card-content">
+          <div class="status-grid">
+            <div class="status-item">
+              <span class="status-label">接続状態</span>
+              <span id="txt-status" class="status-value text-muted">未接続</span>
+            </div>
+            <div class="status-item">
+              <span class="status-label">往復レイテンシ (RTT)</span>
+              <span id="txt-latency" class="status-value text-primary">-- ms</span>
+            </div>
+          </div>
+          <div class="button-group-single">
+            <button id="btn-ping" class="btn text-btn" disabled>
+              <span class="material-icons btn-icon">transform</span>
+              レイテンシ測定開始
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- IMU センサーデータカード -->
+      <section class="card">
+        <div class="card-header">
+          <span class="material-icons card-icon">explore</span>
+          <h2>IMU センサーデータ</h2>
+        </div>
+        <div class="card-content">
+          <div class="sensor-section">
+            <h3>線形加速度 (m/s²)</h3>
+            <div class="sensor-grid">
+              <div class="sensor-axis axis-x">
+                <span class="axis-label">X</span>
+                <span id="imu-acc-x" class="sensor-value">0.00</span>
+              </div>
+              <div class="sensor-axis axis-y">
+                <span class="axis-label">Y</span>
+                <span id="imu-acc-y" class="sensor-value">0.00</span>
+              </div>
+              <div class="sensor-axis axis-z">
+                <span class="axis-label">Z</span>
+                <span id="imu-acc-z" class="sensor-value">0.00</span>
+              </div>
+            </div>
+          </div>
+          <hr class="divider">
+          <div class="sensor-section">
+            <h3>角速度 (rad/s)</h3>
+            <div class="sensor-grid">
+              <div class="sensor-axis axis-x">
+                <span class="axis-label">X</span>
+                <span id="imu-gyro-x" class="sensor-value">0.00</span>
+              </div>
+              <div class="sensor-axis axis-y">
+                <span class="axis-label">Y</span>
+                <span id="imu-gyro-y" class="sensor-value">0.00</span>
+              </div>
+              <div class="sensor-axis axis-z">
+                <span class="axis-label">Z</span>
+                <span id="imu-gyro-z" class="sensor-value">0.00</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 右側：PWMモーター制御（スライダー） -->
+    <div class="dashboard-col main-col">
+      <section class="card full-height">
+        <div class="card-header flex-header">
+          <div class="header-title-group">
+            <span class="material-icons card-icon">tune</span>
+            <h2>PWM モーター出力制御</h2>
+          </div>
+          <button id="btn-reset-all" class="btn danger" disabled>
+            <span class="material-icons btn-icon font-18">refresh</span>
+            全リセット (1500)
+          </button>
+        </div>
+        <div class="card-content slider-content">
+          <!-- スライダーがグリッド状に並びます -->
+          <div class="sliders-grid" id="sliders-container">
+            <!-- JSで16チャンネル分のスライダーを生成します -->
+          </div>
+        </div>
+      </section>
+    </div>
+
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
