@@ -26,6 +26,11 @@ PWM_NEUTRAL = 1500
 PWM_CHANNEL_COUNT = 16
 
 
+def us_to_duty(us):
+    # 50Hzの周期は 20,000μs。 4096 / 20000 = 0.2048
+    return int(us * 0.2048)
+
+
 class NavigatorHardwareNode(Node):
     """
     Navigator ハードウェアノード。
@@ -39,7 +44,14 @@ class NavigatorHardwareNode(Node):
 
         # Navigator ハードウェアの初期化
         navigator.init()
-        self.get_logger().info('Navigator を初期化しました。')
+        navigator.set_pwm_enable(True)
+        navigator.set_pwm_freq_hz(50)
+        self.get_logger().info('Navigator を初期化し、PWM周波数を50Hzに設定しました。')
+
+        # ESCアーム（初期化）のため、全チャンネルに即座に 1500 (ニュートラル) 相当を出力
+        for channel in range(PWM_CHANNEL_COUNT):
+            navigator.set_pwm_channel_value(channel, us_to_duty(PWM_NEUTRAL))
+        self.get_logger().info('全 PWM チャンネルに初期値 (1500相当) を設定しました（ESC アーム用）。')
 
         # --- Subscriber ---
         self._pwm_sub = self.create_subscription(
@@ -80,8 +92,7 @@ class NavigatorHardwareNode(Node):
             # 1000〜2000 の範囲にクリップ
             value = int(max(PWM_MIN, min(PWM_MAX, raw_value)))
 
-            # 実際の出力が +300μs ズレるため、-300μs のオフセットを適用
-            navigator.set_pwm_channel_value(channel, value - 300)
+            navigator.set_pwm_channel_value(channel, us_to_duty(value))
 
         self.get_logger().debug(
             f'PWM 書き込み完了: {len(msg.data)} チャンネル'
@@ -145,8 +156,7 @@ class NavigatorHardwareNode(Node):
         )
         for channel in range(PWM_CHANNEL_COUNT):
             try:
-                # 実際の出力が 1500μs になるよう、オフセットを適用して 1200μs を設定
-                navigator.set_pwm_channel_value(channel, PWM_NEUTRAL - 300)
+                navigator.set_pwm_channel_value(channel, us_to_duty(PWM_NEUTRAL))
             except Exception as e:
                 self.get_logger().error(f'チャンネル {channel} のリセット失敗: {e}')
 

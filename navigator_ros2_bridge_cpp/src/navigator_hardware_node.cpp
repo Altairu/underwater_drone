@@ -19,6 +19,12 @@ constexpr float PWM_MAX = 1900.0f;
 constexpr float PWM_NEUTRAL = 1500.0f;
 constexpr size_t PWM_CHANNEL_COUNT = 16;
 
+// マイクロ秒(us)からPCA9685の12ビットデューティ値(0-4095)への変換 (50Hz用)
+// 50Hzの周期は 20,000μs。 4096 / 20000 = 0.2048
+inline float us_to_duty(float us) {
+  return us * 0.2048f;
+}
+
 class NavigatorHardwareNode : public rclcpp::Node
 {
 public:
@@ -32,9 +38,8 @@ public:
     RCLCPP_INFO(this->get_logger(), "Navigator ハードウェア (C++) を初期化し、PWM 周波数を 50Hz に設定しました。");
 
     // ESCアーム（初期化）のため、全チャンネルに即座に 1500 (ニュートラル) を出力
-    // 実際の出力が 1500μs になるよう、オフセットを適用して 1200μs を設定
     for (size_t channel = 0; channel < PWM_CHANNEL_COUNT; ++channel) {
-      set_pwm_channel_value(channel, PWM_NEUTRAL - 300.0f);
+      set_pwm_channel_value(channel, us_to_duty(PWM_NEUTRAL));
     }
     RCLCPP_INFO(this->get_logger(), "全 PWM チャンネルに初期値 (1500相当) を設定しました（ESC アーム用）。");
 
@@ -79,8 +84,7 @@ private:
       float raw_val = static_cast<float>(msg->data[channel]);
       float value = std::max(PWM_MIN, std::min(PWM_MAX, raw_val));
 
-      // 実際の出力が +300μs ズレるため、-300μs のオフセットを適用
-      set_pwm_channel_value(channel, value - 300.0f);
+      set_pwm_channel_value(channel, us_to_duty(value));
     }
   }
 
@@ -138,8 +142,7 @@ private:
     RCLCPP_INFO(this->get_logger(), "安全のためすべての PWM チャンネルをニュートラル (1500相当) にリセットします。");
     for (size_t channel = 0; channel < PWM_CHANNEL_COUNT; ++channel) {
       try {
-        // 実際の出力が 1500μs になるよう、オフセットを適用して 1200μs を設定
-        set_pwm_channel_value(channel, PWM_NEUTRAL - 300.0f);
+        set_pwm_channel_value(channel, us_to_duty(PWM_NEUTRAL));
       }
       catch (...) {
         // デストラクタ内での例外送出を防ぐためにキャッチ
