@@ -80,7 +80,8 @@ class NavigatorHardwareNode(Node):
             # 1000〜2000 の範囲にクリップ
             value = int(max(PWM_MIN, min(PWM_MAX, raw_value)))
 
-            navigator.set_pwm_channel_value(channel, value)
+            # 実際の出力が +300μs ズレるため、-300μs のオフセットを適用
+            navigator.set_pwm_channel_value(channel, value - 300)
 
         self.get_logger().debug(
             f'PWM 書き込み完了: {len(msg.data)} チャンネル'
@@ -144,7 +145,8 @@ class NavigatorHardwareNode(Node):
         )
         for channel in range(PWM_CHANNEL_COUNT):
             try:
-                navigator.set_pwm_channel_value(channel, PWM_NEUTRAL)
+                # 実際の出力が 1500μs になるよう、オフセットを適用して 1200μs を設定
+                navigator.set_pwm_channel_value(channel, PWM_NEUTRAL - 300)
             except Exception as e:
                 self.get_logger().error(f'チャンネル {channel} のリセット失敗: {e}')
 

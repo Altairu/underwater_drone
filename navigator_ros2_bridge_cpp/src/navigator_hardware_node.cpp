@@ -32,10 +32,11 @@ public:
     RCLCPP_INFO(this->get_logger(), "Navigator ハードウェア (C++) を初期化し、PWM 周波数を 50Hz に設定しました。");
 
     // ESCアーム（初期化）のため、全チャンネルに即座に 1500 (ニュートラル) を出力
+    // 実際の出力が 1500μs になるよう、オフセットを適用して 1200μs を設定
     for (size_t channel = 0; channel < PWM_CHANNEL_COUNT; ++channel) {
-      set_pwm_channel_value(channel, PWM_NEUTRAL);
+      set_pwm_channel_value(channel, PWM_NEUTRAL - 300.0f);
     }
-    RCLCPP_INFO(this->get_logger(), "全 PWM チャンネルに初期値 (1500) を設定しました（ESC アーム用）。");
+    RCLCPP_INFO(this->get_logger(), "全 PWM チャンネルに初期値 (1500相当) を設定しました（ESC アーム用）。");
 
     // Subscriber の設定 (PWM制御用)
     pwm_sub_ = this->create_subscription<std_msgs::msg::Int16MultiArray>(
@@ -74,11 +75,12 @@ private:
         break;
       }
 
-      // 1000〜2000の範囲にクリップ
+      // 1100〜1900の範囲にクリップ
       float raw_val = static_cast<float>(msg->data[channel]);
       float value = std::max(PWM_MIN, std::min(PWM_MAX, raw_val));
 
-      set_pwm_channel_value(channel, value);
+      // 実際の出力が +300μs ズレるため、-300μs のオフセットを適用
+      set_pwm_channel_value(channel, value - 300.0f);
     }
   }
 
@@ -133,10 +135,11 @@ private:
 
   void stop_all_pwm()
   {
-    RCLCPP_INFO(this->get_logger(), "安全のためすべての PWM チャンネルをニュートラル (1500) にリセットします。");
+    RCLCPP_INFO(this->get_logger(), "安全のためすべての PWM チャンネルをニュートラル (1500相当) にリセットします。");
     for (size_t channel = 0; channel < PWM_CHANNEL_COUNT; ++channel) {
       try {
-        set_pwm_channel_value(channel, PWM_NEUTRAL);
+        // 実際の出力が 1500μs になるよう、オフセットを適用して 1200μs を設定
+        set_pwm_channel_value(channel, PWM_NEUTRAL - 300.0f);
       }
       catch (...) {
         // デストラクタ内での例外送出を防ぐためにキャッチ
